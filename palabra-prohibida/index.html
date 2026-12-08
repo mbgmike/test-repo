@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prohibida">
+<title>Palabra Prohibida</title>
+<meta name="claude:search" content="Juego de fiesta por equipos para el móvil: una persona describe la palabra de la tarjeta sin decir las cinco palabras prohibidas y su equipo intenta adivinarla antes de que acabe el tiempo. Tiene unas 200 tarjetas en español, temporizador, marcador y resumen de cada turno. Pantalla a todo color con una tarjeta grande y tres botones: acierto, pasar y prohibida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: party game, loud and friendly, readable at arm's length
+   IDEA: a printed game card held up in front of a team, the table cloth in the team's colour
+   PICTURE: the card itself, huge word on top, five forbidden words struck below, timer as a draining strip
+   COLOUR and TYPE: team fields tomato red and cobalt, white card, ink; Archivo Black for the word, Archivo for the rest
+   LAYOUT: one column, card centred, three big thumb buttons at the bottom, safe areas respected */
+:root{color-scheme:light dark;--a:#e5402e;--b:#2459c9;--t:var(--a);--card:light-dark(#fff,#1d1e24);--ink:light-dark(#15161c,#f3f1ec);--soft:light-dark(#6a6b75,#a9a9b4);--line:light-dark(#e7e4de,#33343d);--ok:#1e9e5a;--no:#d8262f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--t);color:#fff;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;transition:background .35s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--a:#b8301f;--b:#1b4396}}
+:root[data-theme=dark]{--a:#b8301f;--b:#1b4396}
+.app{min-height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.scr{display:none;flex:1;flex-direction:column;gap:16px}.scr.on{display:flex}
+h1{font:400 clamp(36px,11vw,52px)/1.02 'Archivo Black',sans-serif;margin:8px 0 0;text-wrap:balance}
+h2{font:400 32px/1.05 'Archivo Black',sans-serif;margin:0;text-wrap:balance}
+p{margin:0}.muted{opacity:.85}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 18px 40px -18px rgba(0,0,0,.55)}
+label.f{display:block;font-weight:600;margin:14px 0 6px}label.f:first-child{margin-top:0}
+input[type=text]{width:100%;font:600 17px Archivo,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
+input:focus-visible,button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 16px Archivo,sans-serif}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.btn{min-height:56px;border:0;border-radius:16px;font:800 18px Archivo,sans-serif;padding:0 18px;cursor:pointer;color:var(--ink);background:#fff}
+.btn.big{min-height:64px;font-size:20px}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.btn:active{transform:scale(.97)}
+.spacer{flex:1}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sc{border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.14)}
+.sc.cur{background:#fff;color:#15161c}
+.sc b{display:block;font:400 34px/1 'Archivo Black',sans-serif;margin-top:4px}
+.sc span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+/* play */
+.top{display:flex;align-items:center;gap:12px;font-weight:800}
+.top .tm{font:400 30px/1 'Archivo Black',sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:100%;transform-origin:left}
+.low .bar i{background:#ffd23f}.low .tm{color:#ffd23f}
+.word{text-align:center;padding:26px 18px 20px;flex:1;display:flex;flex-direction:column}
+.word .w{font:400 clamp(34px,11vw,50px)/1.02 'Archivo Black',sans-serif;overflow-wrap:anywhere;padding:6px 0 18px;border-bottom:3px solid var(--t);margin-bottom:12px}
+.word ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-evenly;flex:1}
+.word li{font:600 clamp(20px,6vw,26px)/1.2 Archivo,sans-serif;padding:8px 0;color:var(--ink);position:relative}
+.word li+li{border-top:1px solid var(--line)}
+.word .cat{font-size:13px;color:var(--soft);font-weight:600}
+.pop{animation:pop .22s ease-out}
+@keyframes pop{from{transform:translateY(10px) scale(.97);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}body{transition:none}}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:10px}
+.acts .btn{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px;padding:0 6px}
+.acts small{font-weight:600;font-size:13px;opacity:.8}
+.ok{background:var(--ok);color:#fff}.no{background:var(--no);color:#fff}.ps{background:#fff;color:#15161c}
+.row{display:flex;gap:10px;align-items:center}
+.lnk{background:none;border:0;color:#fff;font:600 15px Archivo,sans-serif;text-decoration:underline;min-height:44px;padding:0 4px}
+/* summary */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.list .nm{flex:1;font-weight:800}
+.tag{min-width:96px;min-height:40px;border-radius:10px;border:0;font:800 14px Archivo,sans-serif;color:#fff}
+.tag.t-ok{background:var(--ok)}.tag.t-ps{background:#8a8b95}.tag.t-no{background:var(--no)}
+.big-n{font:400 64px/1 'Archivo Black',sans-serif}
+.rules li{margin:6px 0}
+.rules{padding-left:20px;margin:8px 0 0}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.overlay.on{display:flex}
+.overlay .card{max-width:420px;width:100%}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HOME -->
+<section class="scr on" id="home">
+  <h1>Palabra Prohibida</h1>
+  <p class="muted">Describe la palabra sin decir ninguna de las cinco prohibidas. Tu equipo tiene que adivinarla antes de que se acabe el tiempo.</p>
+  <div class="card">
+    <div class="teams">
+      <div><label class="f" for="na"><span class="dot" style="background:var(--a)"></span>Equipo 1</label><input type="text" id="na" maxlength="16" value="Rojos"></div>
+      <div><label class="f" for="nb"><span class="dot" style="background:var(--b)"></span>Equipo 2</label><input type="text" id="nb" maxlength="16" value="Azules"></div>
+    </div>
+    <label class="f">Tiempo por turno</label>
+    <div class="seg" id="segT"><button data-v="45">45 s</button><button data-v="60">60 s</button><button data-v="90">90 s</button><button data-v="120">2 min</button></div>
+    <label class="f">Gana quien llegue a</label>
+    <div class="seg" id="segG"><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button><button data-v="0">Sin límite</button></div>
+    <label class="f">Pasar tarjeta</label>
+    <div class="seg" id="segP" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="0">Gratis</button><button data-v="1">Resta 1 punto</button></div>
+    <details style="margin-top:12px"><summary>Cómo se juega</summary>
+      <ul class="rules">
+        <li>Un equipo juega cada turno. Una persona describe y el resto adivina.</li>
+        <li>No se puede decir la palabra, ni las prohibidas, ni partes de ellas ("playero" para PLAYA).</li>
+        <li>Nada de gestos, sonidos, deletrear ni traducir a otro idioma.</li>
+        <li>Alguien del otro equipo mira la pantalla y avisa si se dice una prohibida.</li>
+        <li>Acierto suma 1. Prohibida resta 1. Pasar es gratis o resta 1, según elijas.</li>
+      </ul>
+    </details>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn big" id="bNew">Empezar partida</button>
+  <button class="btn ghost" id="bCont" hidden>Continuar partida</button>
+  <p class="muted" style="font-size:13px;text-align:center" id="deckInfo"></p>
+</section>
+
+<!-- READY -->
+<section class="scr" id="ready">
+  <div class="score" id="scR"></div>
+  <div class="spacer"></div>
+  <p class="muted" style="font-weight:600">Turno de</p>
+  <h1 id="rTeam"></h1>
+  <p class="muted">Pasa el teléfono a quien va a describir. Que nadie de su equipo vea la pantalla.</p>
+  <div class="spacer"></div>
+  <button class="btn big" id="bGo">¡Empezar turno!</button>
+  <div class="row" style="justify-content:space-between"><button class="lnk" id="bMenu">Menú</button><button class="lnk" id="bSkipT">Saltar turno</button></div>
+</section>
+
+<!-- PLAY -->
+<section class="scr" id="play">
+  <div class="top"><span id="pTeam"></span><span id="pPts" class="muted"></span><span class="tm" id="tm">60</span></div>
+  <div class="bar"><i id="barI"></i></div>
+  <div class="card word" id="wcard">
+    <div class="w" id="wW"></div>
+    <div class="cat">No puedes decir</div>
+    <ul id="wF"></ul>
+  </div>
+  <div class="acts">
+    <button class="btn no" id="bNo">Prohibida<small>−1</small></button>
+    <button class="btn ps" id="bPs">Pasar<small id="psLbl">0</small></button>
+    <button class="btn ok" id="bOk">Acierto<small>+1</small></button>
+  </div>
+  <div class="row" style="justify-content:space-between"><button class="lnk" id="bPause">Pausa</button><button class="lnk" id="bUndo">Deshacer</button></div>
+</section>
+
+<!-- SUMMARY -->
+<section class="scr" id="sum">
+  <p class="muted" style="font-weight:600">¡Se acabó el tiempo!</p>
+  <div class="row"><h2 id="sTeam" style="flex:1"></h2><span class="big-n" id="sPts"></span></div>
+  <div class="card"><p style="font-size:13px;color:var(--soft);margin-bottom:4px">Toca un resultado para corregirlo</p><ul class="list" id="sList"></ul></div>
+  <div class="score" id="scS"></div>
+  <div class="spacer"></div>
+  <button class="btn big" id="bNext">Siguiente equipo</button>
+</section>
+
+<!-- WIN -->
+<section class="scr" id="win">
+  <div class="spacer"></div>
+  <p class="muted" style="font-weight:600">Ganador</p>
+  <h1 id="wTeam"></h1>
+  <div class="score" id="scW"></div>
+  <div class="spacer"></div>
+  <button class="btn big" id="bAgain">Jugar otra vez</button>
+  <button class="btn ghost" id="bHome">Menú</button>
+</section>
+</div>
+
+<div class="overlay" id="pauseO"><div class="card"><h2>Pausa</h2><p style="margin:10px 0 18px;color:var(--soft)">El tiempo está detenido.</p><div style="display:grid;gap:10px"><button class="btn big ok" id="bResume">Seguir</button><button class="btn" style="border:2px solid var(--line);background:transparent" id="bEnd">Terminar turno ahora</button></div></div></div>
+
+<script>
+{
+const RAW=`PLAYA|arena,mar,sol,vacaciones,olas;HOSPITAL|médico,enfermera,enfermo,urgencias,cama;CUMPLEAÑOS|fiesta,pastel,velas,regalo,años;GUITARRA|cuerdas,música,tocar,instrumento,rock;ELEFANTE|trompa,grande,gris,colmillos,animal;PIZZA|italiana,queso,masa,horno,porción;AVIÓN|volar,aeropuerto,piloto,alas,viaje;BIBLIOTECA|libros,leer,silencio,prestar,estantería;DENTISTA|dientes,boca,muela,consulta,caries;PARAGUAS|lluvia,mojarse,abrir,agua,tela;FÚTBOL|balón,gol,portero,equipo,cancha;NAVIDAD|diciembre,árbol,regalos,Papá Noel,familia;ESPEJO|reflejo,cristal,mirar,imagen,baño;BOMBERO|fuego,incendio,manguera,camión,apagar;CHOCOLATE|cacao,dulce,tableta,marrón,negro;VAMPIRO|sangre,colmillos,Drácula,noche,ajo;RELOJ|hora,tiempo,muñeca,agujas,minutos;SUPERMERCADO|comprar,carrito,comida,caja,tienda;ASTRONAUTA|espacio,luna,cohete,nave,planeta;CAFÉ|taza,leche,desayuno,despertar,cafeína;CEBOLLA|llorar,cortar,capas,verdura,ajo;PINGÜINO|frío,hielo,ave,blanco,negro;ZAPATO|pie,cordones,calzar,tacón,par;TELÉFONO|llamar,celular,hablar,número,pantalla;BODA|novia,novio,casarse,iglesia,anillo;ESCUELA|niños,profesor,clase,estudiar,aula;NIEVE|blanco,frío,invierno,esquiar,copos;PIRATA|barco,tesoro,parche,loro,mar;HELADO|frío,cucurucho,verano,sabor,vainilla;DORMIR|cama,sueño,noche,descansar,almohada;BICICLETA|pedales,ruedas,montar,sillín,ciclista;VOLCÁN|lava,erupción,montaña,fuego,cráter;MÚSICA|canción,escuchar,notas,cantar,ritmo;ARCOÍRIS|colores,lluvia,cielo,sol,siete;SEMÁFORO|rojo,verde,amarillo,calle,carros;COCINA|cocinar,horno,comida,fuego,receta;CINE|película,pantalla,palomitas,butaca,entrada;LADRÓN|robar,policía,cárcel,dinero,robo;ABUELA|nieto,mayor,madre,familia,vieja;TIBURÓN|mar,dientes,aleta,pez,peligroso;CORAZÓN|amor,latir,sangre,órgano,pecho;MONTAÑA|alta,cima,escalar,nieve,subir;LIBRO|leer,páginas,autor,novela,biblioteca;FANTASMA|sábana,miedo,muerto,espíritu,casa;MAQUILLAJE|cara,pintar,labios,mujer,ojos;GALLETA|dulce,horno,chocolate,merienda,crujiente;CORBATA|cuello,traje,nudo,camisa,elegante;MARIPOSA|alas,volar,colores,oruga,insecto;TORMENTA|lluvia,rayo,trueno,viento,nubes;PERRO|ladrar,mascota,hueso,gato,animal;GATO|maullar,mascota,ratón,perro,bigotes;VERANO|calor,sol,vacaciones,playa,estación;INVIERNO|frío,nieve,estación,lluvia,abrigo;DINERO|billete,moneda,pagar,banco,ahorrar;POLICÍA|ladrón,arrestar,uniforme,patrulla,ley;TREN|vías,estación,vagón,viajar,locomotora;RATÓN|queso,gato,computadora,pequeño,roedor;MANZANA|fruta,roja,verde,árbol,Adán;PLÁTANO|amarillo,fruta,mono,pelar,banano;GLOBO|aire,inflar,fiesta,explotar,helio;SOMBRERO|cabeza,ponerse,ala,gorra,sol;CASTILLO|rey,princesa,torre,medieval,muralla;PRINCESA|rey,reina,castillo,corona,príncipe;DRAGÓN|fuego,volar,escamas,cuento,monstruo;ROBOT|máquina,metal,inteligencia,humano,programar;COMPUTADORA|teclado,pantalla,mouse,internet,laptop;INTERNET|red,web,conexión,wifi,navegar;FOTOGRAFÍA|cámara,foto,imagen,recuerdo,disparar;PELUQUERÍA|pelo,cortar,tijeras,peinado,salón;GIMNASIO|ejercicio,pesas,músculos,entrenar,deporte;PISCINA|agua,nadar,verano,bañador,cloro;CAMPING|tienda,acampar,naturaleza,saco,fogata;MAPA|ubicación,país,calle,orientarse,brújula;BRÚJULA|norte,sur,orientarse,aguja,dirección;CARTA|correo,sobre,escribir,sello,buzón;ESPÍA|secreto,agente,misión,James Bond,información;MAGO|magia,truco,varita,conejo,sombrero;PAYASO|circo,nariz,reír,gracioso,maquillaje;CIRCO|payaso,carpa,malabares,trapecio,espectáculo;PANADERÍA|pan,harina,horno,tienda,dulces;HUEVO|gallina,yema,clara,cáscara,frito;GALLINA|huevo,pollo,granja,ave,cacarear;VACA|leche,granja,mugir,toro,manchas;CABALLO|montar,galope,silla,crin,herradura;SERPIENTE|veneno,reptil,larga,arrastrarse,cobra;ARAÑA|patas,telaraña,insecto,ocho,miedo;ABEJA|miel,picar,insecto,colmena,zumbar;LEÓN|rey,selva,melena,rugir,felino;MONO|plátano,árbol,simio,trepar,gorila;JIRAFA|cuello,largo,alta,manchas,África;BALLENA|mar,grande,mamífero,azul,agua;TORTUGA|caparazón,lenta,reptil,mar,verde;HORMIGA|pequeña,insecto,trabajadora,hormiguero,colonia;BÚHO|noche,ave,ojos,sabio,lechuza;LOBO|aullar,luna,perro,manada,Caperucita;CANGURO|saltar,bolsa,Australia,cría,marsupial;FLOR|planta,jardín,pétalos,rosa,oler;ÁRBOL|hojas,tronco,ramas,bosque,raíz;SOL|calor,luz,estrella,cielo,día;LUNA|noche,cielo,llena,satélite,estrellas;ESTRELLA|cielo,noche,brillar,fugaz,luz;NUBE|cielo,blanca,lluvia,algodón,gris;LLUVIA|agua,paraguas,mojarse,nubes,gotas;VIENTO|aire,soplar,huracán,brisa,frío;RÍO|agua,corriente,orilla,puente,mar;ISLA|mar,agua,rodeada,playa,náufrago;DESIERTO|arena,calor,camello,seco,oasis;SELVA|árboles,animales,húmeda,jungla,Amazonas;CIUDAD|edificios,calles,pueblo,gente,capital;PUENTE|río,cruzar,lado,construcción,agua;ASCENSOR|subir,bajar,piso,botón,escaleras;ESCALERA|subir,bajar,peldaños,escalón,piso;VENTANA|vidrio,abrir,mirar,casa,cortina;PUERTA|abrir,cerrar,llave,entrar,casa;LLAVE|abrir,cerradura,puerta,llavero,cerrar;CAMA|dormir,almohada,sábanas,colchón,cuarto;SOFÁ|sentarse,sala,cómodo,tele,cojines;TELEVISIÓN|ver,programa,pantalla,control,canal;REFRIGERADOR|frío,comida,cocina,congelador,nevera;LAVADORA|ropa,lavar,sucia,detergente,máquina;CEPILLO DE DIENTES|pasta,boca,limpiar,baño,lavar;TOALLA|secarse,baño,ducha,playa,mojado;DUCHA|agua,baño,bañarse,jabón,bañera;JABÓN|lavar,manos,espuma,limpio,ducha;GAFAS|ver,ojos,anteojos,lentes,miope;MOCHILA|espalda,llevar,colegio,bolso,excursión;BOLÍGRAFO|escribir,tinta,lápiz,papel,lapicero;TIJERAS|cortar,papel,afiladas,peluquería,manualidades;PARACAÍDAS|saltar,avión,caer,cielo,tela;SUBMARINO|mar,agua,barco,hundirse,amarillo;COHETE|espacio,lanzar,astronauta,luna,despegar;AMBULANCIA|hospital,sirena,herido,urgencia,emergencia;TAXI|carro,taxista,pagar,llevar,amarillo;AUTOBÚS|parada,chofer,pasaje,transporte,pasajeros;GASOLINERA|gasolina,carro,tanque,llenar,combustible;SEMANA|días,lunes,domingo,siete,fin;CALENDARIO|fecha,mes,días,año,pared;VACACIONES|viaje,descanso,verano,trabajo,playa;MALETA|viaje,ropa,equipaje,aeropuerto,ruedas;PASAPORTE|viajar,país,documento,frontera,aeropuerto;HOTEL|habitación,dormir,viaje,recepción,estrellas;RESTAURANTE|comer,mesero,menú,mesa,cuenta;MESERO|servir,restaurante,mesa,bandeja,camarero;PROPINA|dinero,mesero,dejar,extra,servicio;HAMBURGUESA|pan,carne,queso,papas,comida rápida;PALOMITAS|cine,maíz,sal,microondas,explotar;SUSHI|japonés,arroz,pescado,crudo,palillos;PAELLA|arroz,España,mariscos,sartén,amarillo;TACO|México,tortilla,carne,picante,comida;ENSALADA|lechuga,tomate,verdura,aderezo,sano;SOPA|caliente,cuchara,caldo,plato,líquido;PAN|harina,panadería,horno,tostada,trigo;QUESO|leche,ratón,amarillo,agujeros,vaca;VINO|uva,tinto,blanco,botella,copa;CERVEZA|bebida,alcohol,bar,espuma,botella;AGUA|beber,líquido,sed,botella,vaso;FRESA|roja,fruta,crema,pequeña,mermelada;LIMÓN|ácido,amarillo,fruta,jugo,agrio;TOMATE|rojo,ensalada,salsa,verdura,fruta;ZANAHORIA|naranja,conejo,verdura,vista,larga;DIBUJO|pintar,lápiz,papel,arte,dibujar;MUSEO|arte,cuadros,exposición,visitar,historia;PINTOR|cuadro,pincel,arte,pintar,artista;CANTANTE|cantar,voz,canción,música,concierto;CONCIERTO|música,escenario,banda,entradas,público;BAILAR|música,discoteca,pasos,baile,pareja;TEATRO|obra,actor,escenario,telón,público;ACTOR|película,actuar,papel,teatro,famoso;PERIODISTA|noticias,periódico,escribir,televisión,reportero;MÉDICO|hospital,enfermo,doctor,curar,bata;PROFESOR|enseñar,escuela,alumnos,clase,maestro;AGRICULTOR|campo,cultivar,tractor,granja,cosecha;COCINERO|cocinar,cocina,chef,restaurante,comida;CARTERO|cartas,correo,repartir,buzón,paquete;FONTANERO|tuberías,agua,grifo,arreglar,plomero;JUEZ|juicio,ley,tribunal,martillo,sentencia;REY|reina,corona,trono,príncipe,palacio;PRESIDENTE|gobierno,país,elecciones,político,líder;ELECCIONES|votar,urna,partido,candidato,democracia;EXAMEN|estudiar,nota,aprobar,reprobar,preguntas;VACUNA|inyección,pinchazo,médico,virus,enfermedad;GRIPE|enfermo,fiebre,tos,virus,resfriado;ESTORNUDO|nariz,achís,resfriado,pañuelo,alergia;BOSTEZO|sueño,boca,cansado,abrir,aburrido;SONRISA|boca,feliz,reír,cara,dientes;BESO|labios,amor,boca,pareja,mejilla;ABRAZO|brazos,cariño,apretar,amigo,amor;SECRETO|contar,esconder,nadie,saber,guardar;MENTIRA|verdad,mentir,engañar,Pinocho,falso;SUERTE|lotería,azar,trébol,fortuna,mala;LOTERÍA|premio,número,ganar,dinero,billete;AJEDREZ|rey,tablero,peón,jaque,juego;ROMPECABEZAS|piezas,encajar,puzzle,imagen,armar;BALONCESTO|canasta,balón,NBA,botar,deporte;TENIS|raqueta,pelota,red,cancha,Nadal;OLIMPIADAS|juegos,medalla,deportes,aros,atletas;MEDALLA|oro,plata,bronce,ganar,premio;KARAOKE|cantar,micrófono,canción,letra,bar;SELFI|foto,celular,cara,uno mismo,redes;WIFI|internet,contraseña,red,conexión,señal;ZOMBI|muerto,cerebro,caminar,película,apocalipsis;SIRENA|mar,cola,pez,mujer,cantar`;
+const DECK=RAW.split(';').map(s=>{const[w,f]=s.split('|');return{w,f:f.split(',')}});
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('pp_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pp_'+k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// deck order persists so cards don't repeat between games until the deck is used up
+let order=store.get('order',null),pos=store.get('pos',0);
+if(!order||order.length!==DECK.length){order=shuffle(DECK.map((_,i)=>i));pos=0}
+const nextCard=()=>{if(pos>=order.length){order=shuffle(DECK.map((_,i)=>i));pos=0}const c=order[pos++];store.set('order',order);store.set('pos',pos);return c};
+
+let cfg=store.get('cfg',{t:60,g:20,p:0,na:'Rojos',nb:'Azules'});
+let G=store.get('game',null); // {sc:[0,0],turn:0}
+let T=null; // current turn: {log:[{c,r}],cur,left,timer}
+
+function seg(id,key){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===cfg[key])));el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=+b.dataset.v;store.set('cfg',cfg);paint()});paint()}
+seg('segT','t');seg('segG','g');seg('segP','p');
+$('na').value=cfg.na;$('nb').value=cfg.nb;
+['na','nb'].forEach(k=>$(k).addEventListener('input',e=>{cfg[k]=e.target.value;store.set('cfg',cfg)}));
+
+const names=()=>[cfg.na.trim()||'Equipo 1',cfg.nb.trim()||'Equipo 2'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
+function tint(i){document.body.style.setProperty('--t',i===1?'var(--b)':'var(--a)');document.documentElement.style.setProperty('--t',i===1?'var(--b)':'var(--a)')}
+function scoreHTML(cur){const n=names();return n.map((nm,i)=>`<div class="sc ${i===cur?'cur':''}"><span><i class="dot" style="background:var(--${i?'b':'a'})"></i>${esc(nm)}</span><b>${G.sc[i]}</b></div>`).join('')}
+function home(){tint(0);$('bCont').hidden=!G;$('deckInfo').textContent=`${DECK.length} tarjetas · quedan ${DECK.length-pos} sin salir`;show('home')}
+
+// sound
+let ac=null;
+function beep(f=880,d=.12,v=.2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+let wl=null;async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null}}catch(e){}}
+
+function ready(){const i=G.turn%2;tint(i);$('rTeam').textContent=names()[i];$('scR').innerHTML=scoreHTML(i);store.set('game',G);show('ready')}
+function newGame(){G={sc:[0,0],turn:0};ready()}
+$('bNew').onclick=()=>{beep(660,.05,.05);newGame()};
+$('bCont').onclick=()=>ready();
+$('bMenu').onclick=home;$('bHome').onclick=home;
+$('bSkipT').onclick=()=>{G.turn++;ready()};
+$('bAgain').onclick=newGame;
+
+function draw(){const c=DECK[T.cur];$('wW').textContent=c.w;$('wF').innerHTML=c.f.map(x=>`<li>${esc(x)}</li>`).join('');const el=$('wcard');el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');const pts=sumPts();$('pPts').textContent=(pts>0?'+':'')+pts}
+function tick(){const now=Date.now();T.left=Math.max(0,T.end-now);const s=Math.ceil(T.left/1000);$('tm').textContent=s;$('barI').style.transform=`scaleX(${T.left/(cfg.t*1000)})`;$('play').classList.toggle('low',s<=10);if(s!==T.lastS){T.lastS=s;if(s<=5&&s>0)beep(1000,.08,.12)}if(T.left<=0){stop();beep(300,.6,.25);endTurn()}}
+function run(){T.end=Date.now()+T.left;T.timer=setInterval(tick,100);tick()}
+function stop(){clearInterval(T.timer);T.timer=null}
+$('bGo').onclick=()=>{beep(880,.08,.1);const i=G.turn%2;T={log:[],cur:nextCard(),left:cfg.t*1000,lastS:null};$('pTeam').textContent=names()[i];$('psLbl').textContent=cfg.p?'−1':'0';draw();show('play');run();wake(true)};
+const V=k=>k==='ok'?1:k==='no'?-1:(cfg.p?-1:0);const sumPts=()=>T.log.reduce((a,l)=>a+V(l.k),0);
+function act(k){if(!T||!T.timer)return;T.log.push({c:T.cur,k});beep(k==='ok'?1200:k==='no'?220:600,.1,.12);T.cur=nextCard();draw()}
+$('bOk').onclick=()=>act('ok');$('bNo').onclick=()=>act('no');$('bPs').onclick=()=>act('ps');
+$('bUndo').onclick=()=>{if(!T||!T.log.length)return;const l=T.log.pop();T.cur=l.c;draw()};
+$('bPause').onclick=()=>{if(!T.timer)return;stop();$('pauseO').classList.add('on')};
+$('bResume').onclick=()=>{$('pauseO').classList.remove('on');run()};
+$('bEnd').onclick=()=>{$('pauseO').classList.remove('on');endTurn()};
+
+const RL={ok:'Acierto',ps:'Pasada',no:'Prohibida'},NX={ok:'ps',ps:'no',no:'ok'};
+function sumRender(){const pts=sumPts();$('sPts').textContent=(pts>0?'+':'')+pts;
+  $('sList').innerHTML=T.log.length?T.log.map((l,k)=>`<li><span class="nm">${esc(DECK[l.c].w)}</span><button class="tag t-${l.k}" data-k="${k}">${RL[l.k]}</button></li>`).join(''):'<li><span class="nm" style="font-weight:600;color:var(--soft)">Ninguna tarjeta en este turno</span></li>';
+  const tmp={sc:G.sc.slice()};tmp.sc[G.turn%2]+=pts;const keep=G.sc;G.sc=tmp.sc;$('scS').innerHTML=scoreHTML(G.turn%2);G.sc=keep}
+function endTurn(){wake(false);$('play').classList.remove('low');$('sTeam').textContent=names()[G.turn%2];sumRender();show('sum')}
+$('sList').addEventListener('click',e=>{const b=e.target.closest('.tag');if(!b)return;const l=T.log[+b.dataset.k];l.k=NX[l.k];sumRender()});
+$('bNext').onclick=()=>{const i=G.turn%2;G.sc[i]+=sumPts();T=null;G.turn++;
+  // a win is checked after both teams have had the same number of turns
+  if(cfg.g&&G.turn%2===0&&Math.max(...G.sc)>=cfg.g&&G.sc[0]!==G.sc[1]){const w=G.sc[0]>G.sc[1]?0:1;tint(w);$('wTeam').textContent=names()[w];$('scW').innerHTML=scoreHTML(w);G=null;store.set('game',null);show('win');beep(523,.15,.15);setTimeout(()=>beep(659,.15,.15),160);setTimeout(()=>beep(784,.3,.15),320);return}
+  ready()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&T&&T.timer){stop();$('pauseO').classList.add('on')}});
+home();
+}
+</script>
+</body>
+</html>
