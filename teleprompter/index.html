@@ -225,7 +225,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('cam').
 let rec=null,chunks=[],t0=0,timer=0,blob=null,mime='';
 function pickMime(){
   if(!window.MediaRecorder)return null;
-  for(const m of['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'])
+  for(const m of['video/mp4','video/webm;codecs=vp9,opus','video/webm'])
     if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;
   return '';
 }
@@ -248,7 +248,10 @@ $('rec').onclick=async()=>{
   catch(e){rec=new MediaRecorder(stream)}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=finish;
-  rec.start(1000);
+  if(!stream.getAudioTracks().length||stream.getAudioTracks()[0].readyState!=='live'){
+    $('err').innerHTML='El micrófono no está activo: el video saldría sin sonido.<br><span class="meta">Revisa el permiso de micrófono de Safari y vuelve a abrir la cámara.</span>';$('err').style.display='block';rec=null;return}
+  // sin intervalo: Safari en iPhone puede perder la pista de audio si se graba en trozos
+  rec.start();
   $('rec').classList.add('on');$('time').style.display='block';t0=Date.now();$('time').textContent='00:00';
   timer=setInterval(()=>{$('time').textContent=fmt((Date.now()-t0)/1000)},250);
   if(S.auto)setPlay(true);
@@ -258,6 +261,7 @@ function finish(){
   const type=(rec.mimeType||mime||'video/mp4').split(';')[0];rec=null;
   $('rec').classList.remove('on');$('time').style.display='none';
   blob=new Blob(chunks,{type});
+  $('err').style.display='none';
   const url=URL.createObjectURL(blob);
   $('out').src=url;
   const ext=type.includes('webm')?'webm':'mp4';
